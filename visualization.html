@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Longest Path — Backtracking Visualizer</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Chakma&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap");
+
+  :root {
+    --bg: #fff;
+    --bg-accent: #fff;
+    --panel: rgba(255, 251, 243, 0.82);
+    --panel-border: #d8c9ab;
+    --text: #2f2618;
+    --muted: #6f5c45;
+    --brand: #15a213;
+    --brand-strong: #137107;
+    --ok: #1f8f5f;
+    --ring: rgba(202, 95, 46, 0.26);
+    --shadow: 0 18px 35px rgba(86, 58, 24, 0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    color: var(--text);
+    font-family: "Noto Sans", sans-serif;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 20px 14px 24px;
+    background:
+      radial-gradient(circle at 12% 12%, #fff 0%, transparent 30%),
+      radial-gradient(circle at 90% 22%, #fff 0%, transparent 40%),
+      linear-gradient(145deg, var(--bg) 0%, var(--bg-accent) 100%);
+  }
+
+  .app {
+    width: min(1120px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 2.2vw, 2.1rem);
+    letter-spacing: 0.02em;
+    line-height: 1.08;
+    color: var(--text);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+
+  /* ── Controls ── */
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 14px;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid #dfcfb2;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.65);
+  }
+
+  label {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  select, input[type=range] {
+    background: #fff;
+    color: var(--text);
+    border: 1px solid #d5c29f;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  input[type=range] {
+    accent-color: var(--brand);
+    padding: 0;
+    width: 120px;
+  }
+
+  select:focus-visible,
+  input[type=range]:focus-visible,
+  button:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .speed-value {
+    font-family: "Noto Sans", sans-serif;
+    color: var(--brand);
+    min-width: 2ch;
+    text-align: right;
+  }
+
+  button {
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+  }
+
+  button:hover {
+    background: var(--brand-strong);
+    transform: translateY(-1px);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+  }
+
+  #btn-pause {
+    background: #d4a60d;
+  }
+
+  #btn-reset {
+    background: #a81111;
+  }
+
+  /* ── Status bar ── */
+  #status {
+    font-size: 1rem;
+    color: #26435f;
+    min-height: 1.4em;
+    text-align: left;
+    padding: 12px 16px;
+    font-family: "Noto Sans", sans-serif;
+  }
+
+  /* ── Canvas ── */
+  #canvas-wrap {
+    position: relative;
+    padding: 12px;
+    overflow: auto;
+    max-height: 72vh;
+  }
+
+  canvas {
+    border-radius: 14px;
+    border: 1px solid #cfbe9f;
+    background: #eadfc9;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* ── Legend ── */
+  #legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-start;
+    font-size: 0.82rem;
+    padding: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #e4d6bc;
+    border-radius: 999px;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.64);
+    color: #3e3223;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+  }
+
+  /* ── Paste area ── */
+  #paste-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 650px;
+    align-self: flex-start;
+  }
+
+  #paste-section details {
+    width: 100%;
+    border: 1px dashed #d6c6a8;
+    border-radius: 12px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  #paste-section summary {
+    cursor: pointer;
+    color: #7a3b1e;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  textarea {
+    width: 100%;
+    height: 120px;
+    background: #fffdf8;
+    color: #2e261b;
+    border: 1px solid #ccb999;
+    border-radius: 10px;
+    padding: 8px;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 0.88rem;
+    resize: vertical;
+  }
+
+  #load-custom {
+    background: var(--ok);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .footer-note {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 3px;
+  }
+
+  @media (max-width: 780px) {
+    body {
+      padding: 16px 10px 18px;
+    }
+
+    #controls,
+    #legend,
+    #status,
+    #canvas-wrap {
+      padding: 10px;
+    }
+
+    .control-group {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    button {
+      padding: 8px 14px;
+      font-size: 0.9rem;
+    }
+
+    #paste-section {
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<main class="app">
+<div class="hero">
+  <h1>Longest Path Maze · Backtracking Solution</h1>
+</div>
+
+<!-- ── Controls ── -->
+<div id="controls" class="panel">
+  <div class="control-group">
+    <label for="maze-select">Maze:</label>
+    <select id="maze-select">
+      <option value="4x4">4 × 4</option>
+      <option value="6x6">6 × 6</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label for="speed">Speed:</label>
+    <input type="range" id="speed" min="1" max="200" value="30">
+    <span id="speed-value" class="speed-value">30</span>
+  </div>
+
+  <button id="btn-start">Start</button>
+  <button id="btn-pause" disabled>Pause</button>
+  <button id="btn-skip" disabled>Skip to End</button>
+  <button id="btn-reset" disabled>Reset</button>
+</div>
+
+<div id="status" class="panel">Choose a maze and press Start.</div>
+
+<div id="canvas-wrap" class="panel">
+  <canvas id="cv"></canvas>
+</div>
+
+<!-- ── Legend ── -->
+<div id="legend" class="panel">
+  <div class="legend-item"><div class="swatch" style="background:#f0f0f0"></div>Open cell</div>
+  <div class="legend-item"><div class="swatch" style="background:#2d2d2d"></div>Wall</div>
+  <div class="legend-item"><div class="swatch" style="background:#ff6b6b"></div>Current cell</div>
+  <div class="legend-item"><div class="swatch" style="background:#a8d8ea"></div>Current path</div>
+  <div class="legend-item"><div class="swatch" style="background:#ffd166"></div>Best path</div>
+  <div class="legend-item"><div class="swatch" style="background:#06d6a0"></div>Best start</div>
+  <div class="legend-item"><div class="swatch" style="background:#ef476f"></div>Best end</div>
+</div>
+
+<!-- ── Custom maze paste ── -->
+<div id="paste-section">
+  <details>
+    <summary>Paste a custom maze (. = open, # = wall)
+      <br><strong>Note:</strong> Bigger grids might take a while to compute and use more memory.
+    </summary>
+    <textarea id="custom-maze" placeholder="....&#10;.###&#10;....&#10;...."></textarea>
+    <button id="load-custom">Load custom maze</button>
+  </details>
+  <p class="footer-note">Tip: keep all rows the same length so the maze loads correctly.</p>
+</div>
+</main>
+
+<script>
+// ── Built-in mazes ─────────────────────────────────────────────────────────
+const MAZES = {
+  "4x4": `....
+.###
+....
+....`,
+  "6x6": `......
+.##...
+..#.#.
+...#..
+.#....
+......`
+};
+
+// ── Colours ────────────────────────────────────────────────────────────────
+const C = {
+  wall:      "#2d2d2d",
+  open:      "#f0f0f0",
+  visited:   "#a8d8ea",
+  current:   "#ff6b6b",
+  best:      "#ffd166",
+  start:     "#06d6a0",
+  end:       "#ef476f",
+  text:      "#1a1a2e",
+  gridLine:  "#1a1a2e",
+};
+
+let CELL = 52;   // px per cell, responsive per maze size
+const PAD  = 16;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let grid = [], rows = 0, cols = 0;
+let steps = [];        // pre-computed snapshots
+let stepIdx = 0;
+let animId  = null;
+let paused  = false;
+let finished = false;
+
+const cv     = document.getElementById("cv");
+const ctx    = cv.getContext("2d");
+const status = document.getElementById("status");
+const btnStart  = document.getElementById("btn-start");
+const btnPause  = document.getElementById("btn-pause");
+const btnSkip   = document.getElementById("btn-skip");
+const btnReset  = document.getElementById("btn-reset");
+const speedSlider = document.getElementById("speed");
+const speedValue  = document.getElementById("speed-value");
+
+// ── Parse maze text ────────────────────────────────────────────────────────
+function parseMaze(text) {
+  return text.trim().split("\n").map(l => l.trim().split(""));
+}
+
+// ── Backtracking — collect all steps ──────────────────────────────────────
+function computeSteps(g) {
+  const R = g.length, C = g[0].length;
+  const visited = Array.from({length: R}, () => Array(C).fill(false));
+  const open = [];
+  for (let r = 0; r < R; r++)
+    for (let c = 0; c < C; c++)
+      if (g[r][c] === '.') open.push([r,c]);
+
+  const totalOpen = open.length;
+  const out = [];
+  let bestPath = [];
+
+  const DR = [-1, 1, 0, 0];
+  const DC = [ 0, 0,-1, 1];
+
+  function snap(path, action) {
+    out.push({ path: path.map(p=>[...p]), best: bestPath.map(p=>[...p]), action });
+  }
+
+  function dfs(x, y, path, remaining) {
+    if (path.length > bestPath.length) {
+      bestPath = path.map(p=>[...p]);
+      snap(path, "best");
+    }
+    if (path.length + remaining <= bestPath.length) return;
+
+    for (let i = 0; i < 4; i++) {
+      const nx = x + DR[i], ny = y + DC[i];
+      if (nx >= 0 && nx < R && ny >= 0 && ny < C && g[nx][ny] === '.' && !visited[nx][ny]) {
+        visited[nx][ny] = true;
+        path.push([nx, ny]);
+        snap(path, "visit");
+        dfs(nx, ny, path, remaining - 1);
+        path.pop();
+        visited[nx][ny] = false;
+        snap(path, "backtrack");
+      }
+    }
+  }
+
+  for (const [r, c] of open) {
+    visited[r][c] = true;
+    const path = [[r, c]];
+    snap(path, "visit");
+    dfs(r, c, path, totalOpen - 1);
+    visited[r][c] = false;
+    snap(path, "backtrack");  // returning to empty
+  }
+
+  return out;
+}
+
+// ── Canvas setup ───────────────────────────────────────────────────────────
+function setupCanvas() {
+  const maxWidth = Math.min(window.innerWidth - 48, 860);
+  const computedCell = Math.floor((maxWidth - 2 * PAD) / cols);
+  CELL = Math.max(24, Math.min(64, computedCell));
+  cv.width  = cols * CELL + 2 * PAD;
+  cv.height = rows * CELL + 2 * PAD;
+}
+
+function drawGrid(curPath, bestPath, showBestNumbers = false) {
+  // Build fast lookup sets
+  const pathSet = new Set(curPath.map(([r,c]) => r+","+c));
+  const bestSet = new Set(bestPath.map(([r,c]) => r+","+c));
+  const bestStepByCell = new Map(bestPath.map(([r, c], i) => [r + "," + c, i + 1]));
+  const curStepByCell = new Map(curPath.map(([r, c], i) => [r + "," + c, i + 1]));
+  const curCell = curPath.length ? curPath[curPath.length-1] : null;
+  const bestStart = bestPath.length ? bestPath[0] : null;
+  const bestEnd   = bestPath.length ? bestPath[bestPath.length-1] : null;
+
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = PAD + c * CELL, y = PAD + r * CELL;
+      const key = r+","+c;
+      let fill;
+
+      if (grid[r][c] === '#') {
+        fill = C.wall;
+      } else if (curCell && curCell[0]===r && curCell[1]===c) {
+        fill = C.current;
+      } else if (bestStart && bestStart[0]===r && bestStart[1]===c) {
+        fill = C.start;
+      } else if (bestEnd && bestEnd[0]===r && bestEnd[1]===c) {
+        fill = C.end;
+      } else if (pathSet.has(key)) {
+        fill = C.visited;
+      } else if (bestSet.has(key)) {
+        fill = C.best;
+      } else {
+        fill = C.open;
+      }
+
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(x+2, y+2, CELL-4, CELL-4, 6);
+      ctx.fill();
+
+      // Keep best-path numbering visible once discovered; current-path numbering takes priority.
+      const curNumber = curStepByCell.get(key);
+      const bestNumber = bestStepByCell.get(key);
+      const stepNumber = showBestNumbers ? bestNumber : (bestNumber ?? curNumber);
+      if (stepNumber !== undefined) {
+        const digits = String(stepNumber).length;
+        const fontScale = digits >= 3 ? 0.16 : (digits === 2 ? 0.18 : 0.2);
+        const isCurrentNumber = !showBestNumbers && bestNumber === undefined && curNumber !== undefined;
+        ctx.fillStyle = isCurrentNumber ? "rgba(31, 75, 115, 0.6)" : "rgba(26, 26, 46, 0.5)";
+        ctx.font = `bold ${Math.floor(CELL * fontScale)}px sans-serif`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "top";
+        ctx.fillText(stepNumber, x + CELL - 7, y + 6);
+      }
+    }
+  }
+
+  // Draw arrows along current path
+  if (curPath.length > 1) {
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < curPath.length; i++) {
+      const [r,c] = curPath[i];
+      const px = PAD + c*CELL + CELL/2, py = PAD + r*CELL + CELL/2;
+      i === 0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ── Animation loop ─────────────────────────────────────────────────────────
+function scheduleNext() {
+  if (paused || stepIdx >= steps.length) return;
+  const delay = Math.max(1, 201 - Number(speedSlider.value));
+  animId = setTimeout(tick, delay);
+}
+
+function tick() {
+  if (stepIdx >= steps.length) {
+    finish();
+    return;
+  }
+  const s = steps[stepIdx++];
+  drawGrid(s.path, s.best);
+  status.textContent =
+    `Step ${stepIdx.toLocaleString()} / ${steps.length.toLocaleString()}  ·  ` +
+    `Current path: ${s.path.length}  ·  Best so far: ${s.best.length}`;
+  scheduleNext();
+}
+
+function finish() {
+  clearTimeout(animId);
+  animId = null;
+  paused = false;
+  const best = steps[steps.length-1].best;
+  stepIdx = steps.length;
+  finished = true;
+  drawGrid([], best, true);
+  status.textContent =
+    `✔ Done!  Longest path = ${best.length} cells  (${steps.length.toLocaleString()} steps explored)`;
+  btnPause.disabled = true;
+  btnSkip.disabled = true;
+}
+
+// ── Button handlers ────────────────────────────────────────────────────────
+btnStart.addEventListener("click", () => {
+  const name = document.getElementById("maze-select").value;
+  loadAndStart(MAZES[name], name);
+});
+
+document.getElementById("load-custom").addEventListener("click", () => {
+  const text = document.getElementById("custom-maze").value;
+  if (!text.trim()) return;
+  loadAndStart(text, "custom");
+});
+
+btnPause.addEventListener("click", () => {
+  if (paused) {
+    paused = false;
+    btnPause.textContent = "⏸ Pause";
+    scheduleNext();
+  } else {
+    paused = true;
+    clearTimeout(animId);
+    btnPause.textContent = "▶ Resume";
+  }
+});
+
+btnSkip.addEventListener("click", () => {
+  if (!steps.length || finished) return;
+  finish();
+});
+
+btnReset.addEventListener("click", reset);
+speedSlider.addEventListener("input", () => {
+  speedValue.textContent = speedSlider.value;
+});
+
+function reset() {
+  clearTimeout(animId);
+  paused = false;
+  finished = false;
+  stepIdx = 0;
+  animId = null;
+  btnPause.textContent = "⏸ Pause";
+  btnStart.disabled  = false;
+  btnPause.disabled  = true;
+  btnSkip.disabled   = true;
+  btnReset.disabled  = true;
+  status.textContent = "Choose a maze and press Start.";
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+function loadAndStart(mazeText, label) {
+  clearTimeout(animId);
+  paused = false;
+  finished = false;
+  grid = parseMaze(mazeText);
+  rows = grid.length;
+  cols = grid[0].length;
+  setupCanvas();
+
+  status.textContent = `Computing all backtracking steps for "${label}"…`;
+
+  // Defer heavy compute so the UI can repaint first
+  setTimeout(() => {
+    steps = computeSteps(grid);
+    stepIdx = 0;
+    btnStart.disabled = true;
+    btnPause.disabled = false;
+    btnSkip.disabled = false;
+    btnReset.disabled = false;
+    status.textContent = `Ready — ${steps.length.toLocaleString()} steps for "${label}". Animating…`;
+    scheduleNext();
+  }, 30);
+}
+
+// Draw empty grid on load
+window.addEventListener("load", () => {
+  grid = parseMaze(MAZES["4x4"]);
+  rows = grid.length; cols = grid[0].length;
+  setupCanvas();
+  drawGrid([], []);
+  speedValue.textContent = speedSlider.value;
+});
+
+window.addEventListener("resize", () => {
+  if (!rows || !cols) return;
+  setupCanvas();
+  if (finished && steps.length) {
+    drawGrid([], steps[steps.length - 1].best, true);
+    return;
+  }
+  if (steps.length && stepIdx > 0) {
+    const current = steps[Math.min(stepIdx - 1, steps.length - 1)];
+    drawGrid(current.path, current.best);
+    return;
+  }
+  drawGrid([], []);
+});
+</script>
+</body>
+</html>
